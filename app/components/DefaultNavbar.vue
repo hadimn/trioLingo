@@ -3,12 +3,20 @@ import type { NavigationMenuItem } from "@nuxt/ui";
 import type { Course } from "~~/types/course";
 import { useAuth } from "~/composables/auth/useAuth";
 import { useCourseSearch } from "~/composables/useCourseSearch";
+import { UseDetails } from "~/composables/profile/useDetails"; // Add this import
 
 const { isAuthenticated, logout } = useAuth();
 const { searchCourses } = useCourseSearch();
+const { getUserDetails } = UseDetails(); // Initialize the composable
 
 const toast = useToast();
 const route = useRoute();
+
+// Fetch user details
+const { data: userResponse, pending: loadingUser, error: userError } = getUserDetails();
+
+// Computed property to get user data
+const userData = computed(() => userResponse.value?.data);
 
 // Search functionality
 const searchTerm = ref('');
@@ -57,7 +65,6 @@ const courseItems = computed(() => {
     description: course.description,
     value: course.course_id,
     icon: 'i-lucide-graduation-cap',
-    // Store the full course object for navigation
     course: course
   }));
 });
@@ -204,24 +211,23 @@ const userMenuItems = computed(() => {
       </template>
 
       <template v-else>
-        <!-- Streak badge -->
+        <!-- Streak badge with REAL DATA -->
         <UButton color="neutral" variant="ghost" icon="i-lucide-flame" class="hidden sm:flex">
           <template #trailing>
-            <UBadge color="warning" variant="solid">7</UBadge>
+            <UBadge color="warning" variant="solid">
+              {{ userData?.current_streak || 0 }}
+            </UBadge>
           </template>
         </UButton>
 
-        <!-- Lingots -->
-        <UButton variant="ghost" color="neutral" icon="i-lucide-gem" class="hidden sm:flex">
-          <template #trailing>
-            <span class="font-semibold text-default">500</span>
-          </template>
-        </UButton>
-
-        <!-- User avatar -->
+        <!-- User avatar with REAL DATA -->
         <UDropdownMenu :items="userMenuItems">
-          <UAvatar src="https://avatars.githubusercontent.com/u/739984?v=4" alt="User" size="sm"
-            class="cursor-pointer" />
+          <UAvatar 
+            :src="userData?.profile_image || undefined" 
+            :alt="userData?.name || 'User'"
+            size="sm"
+            class="cursor-pointer" 
+          />
         </UDropdownMenu>
       </template>
     </template>
@@ -252,7 +258,7 @@ const userMenuItems = computed(() => {
       <!-- Mobile navigation -->
       <UNavigationMenu :items="Navigationitems" orientation="vertical" class="-mx-2.5" />
 
-      <!-- Mobile stats -->
+      <!-- Mobile stats with REAL DATA -->
       <template v-if="!isAuthenticated">
         <!-- Empty state for non-authenticated users -->
       </template>
@@ -263,14 +269,9 @@ const userMenuItems = computed(() => {
               <UIcon name="i-lucide-flame" class="text-warning" />
               <span class="text-sm text-default">Day Streak</span>
             </div>
-            <UBadge color="warning" variant="solid">7</UBadge>
-          </div>
-          <div class="flex items-center justify-between px-2.5">
-            <div class="flex items-center gap-2">
-              <UIcon name="i-lucide-gem" class="text-primary" />
-              <span class="text-sm text-default">Lingots</span>
-            </div>
-            <span class="font-semibold text-sm text-default">500</span>
+            <UBadge color="warning" variant="solid">
+              {{ userData?.current_streak || 0 }}
+            </UBadge>
           </div>
         </div>
       </template>
