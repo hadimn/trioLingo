@@ -1,5 +1,6 @@
 <!-- pages/explore.vue -->
 <script setup lang="ts">
+import { useDebounceFn } from "@vueuse/core";
 import type { Course } from "~~/types/course";
 
 // Meta tags
@@ -176,25 +177,25 @@ const fetchCourses = async () => {
 
 
 // // Search courses
-// const handleSearch = useDebounceFn(async (term: string) => {
-//   if (!term || term.length < 2) return;
+const handleSearch = useDebounceFn(async (term: string) => {
+  if (!term || term.length < 2) return;
   
-//   isLoading.value = true;
-//   const response = await searchCourses(term);
+  isLoading.value = true;
+  const response = await searchCourses(term);
   
-//   if (response.status && response.data) {
-//     courses.value = response.data;
-//   }
-//   isLoading.value = false;
-// }, 300);
+  if (response.status && response.data) {
+    courses.value = response.data;
+  }
+  isLoading.value = false;
+}, 300);
 
-// watch(searchQuery, (newValue) => {
-//   if (newValue && newValue.length >= 2) {
-//     handleSearch(newValue);
-//   } else if (!newValue) {
-//     fetchCourses();
-//   }
-// });
+watch(searchQuery, (newValue) => {
+  if (newValue && newValue.length >= 2) {
+    handleSearch(newValue);
+  } else if (!newValue) {
+    fetchCourses();
+  }
+});
 
 // Get level badge color
 const getLevelColor = (level: string) => {

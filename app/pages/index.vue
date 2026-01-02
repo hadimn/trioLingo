@@ -380,6 +380,118 @@ onBeforeUnmount(() => {
       </UPageGrid>
     </UContainer>
 
+    <!-- Suggested courses section -->
+    <UContainer class="py-24" v-if="isAuthenticated">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-highlighted mb-4">
+          Suggested Courses for You
+        </h2>
+        <p class="text-lg text-muted max-w-2xl mx-auto">
+          Based on your interests and learning goals
+        </p>
+      </div>
+
+      <!-- Loading State -->
+      <div v-if="loadingSuggestedCourses" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <USkeleton v-for="i in 3" :key="i" class="h-95" />
+      </div>
+
+      <!-- Error State -->
+      <div v-else-if="suggestedCoursesError" class="text-center py-12">
+        <UIcon name="i-lucide-alert-circle" class="text-4xl text-error mb-4" />
+        <p class="text-error">Failed to load suggested courses. Please try again later.</p>
+      </div>
+
+      <!-- Courses Grid -->
+      <div v-else-if="suggestedCourses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <UCard v-for="course in suggestedCourses" :key="course.course_id"
+          class="hover:shadow-xl transition-all duration-300 group cursor-pointer">
+          <template #header>
+            <div class="flex items-start gap-3">
+              <!-- Course Icon/Image -->
+              <div v-if="course.image_url" class="shrink-0 w-12 h-12 rounded-lg overflow-hidden">
+                <img :src="course.image_url" :alt="course.title" class="w-full h-full object-cover" />
+              </div>
+              <div v-else class="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center"
+                :class="getCourseIconBg(course.level)">
+                <UIcon :name="getCourseIcon(course.topics[0] as string)" class="text-2xl"
+                  :class="getCourseIconColor(course.level)" />
+              </div>
+
+              <!-- Course Title -->
+              <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-bold text-highlighted group-hover:text-primary transition-colors line-clamp-2">
+                  {{ course.title }}
+                </h3>
+              </div>
+            </div>
+          </template>
+
+          <!-- Course Description -->
+          <p class="text-muted mb-4 line-clamp-3">
+            {{ course.description }}
+          </p>
+
+          <!-- Course Meta Info -->
+          <div class="flex items-center gap-4 text-sm text-muted mb-4">
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-signal" class="text-lg" />
+              <span class="capitalize">{{ course.level }}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-book-open" class="text-lg" />
+              <span>{{ course.total_lessons }} lessons</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-clock" class="text-lg" />
+              <span>{{ formatDuration(course.total_duration) }}</span>
+            </div>
+          </div>
+
+          <!-- Topics/Tags -->
+          <div class="flex flex-wrap gap-2 mb-4">
+            <UBadge v-for="(topic, index) in course.topics.slice(0, 3)" :key="index"
+              :color="getLevelColor(course.level) as any" variant="soft" size="sm">
+              {{ topic }}
+            </UBadge>
+            <UBadge v-if="course.topics.length > 3" color="neutral" variant="soft" size="sm">
+              +{{ course.topics.length - 3 }}
+            </UBadge>
+          </div>
+
+          <!-- Enrollments Info -->
+          <div class="flex items-center gap-2 text-sm text-muted mb-4 pb-4 border-b border-default">
+            <UIcon name="i-lucide-users" class="text-lg" />
+            <span>{{ formatEnrollments(course.enrollments_count) }} enrolled</span>
+            <span class="mx-1">•</span>
+            <UIcon name="i-lucide-globe" class="text-base" />
+            <span class="uppercase text-xs">{{ course.language }}</span>
+          </div>
+
+          <!-- Progress Bar (Random for demo - you can add actual progress if available) -->
+          <!-- <UProgress :model-value="getRandomProgress()" class="mb-4" :color="getLevelColor(course.level) as any" /> -->
+
+          <!-- Action Button -->
+          <UButton :color="getLevelColor(course.level) as any" variant="solid" block :to="`/courses/${course.course_id}`"
+            trailing-icon="i-lucide-arrow-right">
+            View Course
+          </UButton>
+        </UCard>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else class="text-center py-12">
+        <UIcon name="i-lucide-lightbulb" class="text-4xl text-muted mb-4" />
+        <h3 class="text-xl font-bold text-highlighted mb-2">No Suggestions Yet</h3>
+        <p class="text-muted max-w-md mx-auto mb-6">
+          Start exploring courses and we'll provide personalized recommendations based on your interests.
+        </p>
+        <UButton color="primary" size="lg" to="/courses">
+          Browse All Courses
+        </UButton>
+      </div>
+    </UContainer>
+
     <!-- Popular Learning Path Section -->
     <div class="relative py-24 overflow-hidden">
       <!-- Decorative Background Elements -->
@@ -921,124 +1033,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </UContainer>
-
-
-
-
-    <!-- suggest courses section -->
-    <!-- Suggested courses section -->
-    <UContainer class="py-24" v-if="isAuthenticated">
-      <div class="text-center mb-16">
-        <h2 class="text-4xl font-bold text-highlighted mb-4">
-          Suggested Courses for You
-        </h2>
-        <p class="text-lg text-muted max-w-2xl mx-auto">
-          Based on your interests and learning goals
-        </p>
-      </div>
-
-      <!-- Loading State -->
-      <div v-if="loadingSuggestedCourses" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <USkeleton v-for="i in 3" :key="i" class="h-95" />
-      </div>
-
-      <!-- Error State -->
-      <div v-else-if="suggestedCoursesError" class="text-center py-12">
-        <UIcon name="i-lucide-alert-circle" class="text-4xl text-error mb-4" />
-        <p class="text-error">Failed to load suggested courses. Please try again later.</p>
-      </div>
-
-      <!-- Courses Grid -->
-      <div v-else-if="suggestedCourses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <UCard v-for="course in suggestedCourses" :key="course.course_id"
-          class="hover:shadow-xl transition-all duration-300 group cursor-pointer">
-          <template #header>
-            <div class="flex items-start gap-3">
-              <!-- Course Icon/Image -->
-              <div v-if="course.image_url" class="shrink-0 w-12 h-12 rounded-lg overflow-hidden">
-                <img :src="course.image_url" :alt="course.title" class="w-full h-full object-cover" />
-              </div>
-              <div v-else class="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center"
-                :class="getCourseIconBg(course.level)">
-                <UIcon :name="getCourseIcon(course.topics[0] as string)" class="text-2xl"
-                  :class="getCourseIconColor(course.level)" />
-              </div>
-
-              <!-- Course Title -->
-              <div class="flex-1 min-w-0">
-                <h3 class="text-lg font-bold text-highlighted group-hover:text-primary transition-colors line-clamp-2">
-                  {{ course.title }}
-                </h3>
-              </div>
-            </div>
-          </template>
-
-          <!-- Course Description -->
-          <p class="text-muted mb-4 line-clamp-3">
-            {{ course.description }}
-          </p>
-
-          <!-- Course Meta Info -->
-          <div class="flex items-center gap-4 text-sm text-muted mb-4">
-            <div class="flex items-center gap-1.5">
-              <UIcon name="i-lucide-signal" class="text-lg" />
-              <span class="capitalize">{{ course.level }}</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <UIcon name="i-lucide-book-open" class="text-lg" />
-              <span>{{ course.total_lessons }} lessons</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <UIcon name="i-lucide-clock" class="text-lg" />
-              <span>{{ formatDuration(course.total_duration) }}</span>
-            </div>
-          </div>
-
-          <!-- Topics/Tags -->
-          <div class="flex flex-wrap gap-2 mb-4">
-            <UBadge v-for="(topic, index) in course.topics.slice(0, 3)" :key="index"
-              :color="getLevelColor(course.level) as any" variant="soft" size="sm">
-              {{ topic }}
-            </UBadge>
-            <UBadge v-if="course.topics.length > 3" color="neutral" variant="soft" size="sm">
-              +{{ course.topics.length - 3 }}
-            </UBadge>
-          </div>
-
-          <!-- Enrollments Info -->
-          <div class="flex items-center gap-2 text-sm text-muted mb-4 pb-4 border-b border-default">
-            <UIcon name="i-lucide-users" class="text-lg" />
-            <span>{{ formatEnrollments(course.enrollments_count) }} enrolled</span>
-            <span class="mx-1">•</span>
-            <UIcon name="i-lucide-globe" class="text-base" />
-            <span class="uppercase text-xs">{{ course.language }}</span>
-          </div>
-
-          <!-- Progress Bar (Random for demo - you can add actual progress if available) -->
-          <UProgress :model-value="getRandomProgress()" class="mb-4" :color="getLevelColor(course.level) as any" />
-
-          <!-- Action Button -->
-          <UButton :color="getLevelColor(course.level) as any" variant="solid" block :to="`/courses/${course.course_id}`"
-            trailing-icon="i-lucide-arrow-right">
-            View Course
-          </UButton>
-        </UCard>
-      </div>
-
-      <!-- Empty State -->
-      <div v-else class="text-center py-12">
-        <UIcon name="i-lucide-lightbulb" class="text-4xl text-muted mb-4" />
-        <h3 class="text-xl font-bold text-highlighted mb-2">No Suggestions Yet</h3>
-        <p class="text-muted max-w-md mx-auto mb-6">
-          Start exploring courses and we'll provide personalized recommendations based on your interests.
-        </p>
-        <UButton color="primary" size="lg" to="/courses">
-          Browse All Courses
-        </UButton>
-      </div>
-    </UContainer>
-
-
 
     <!-- CTA Section -->
     <div class="bg-linear-to-br from-primary/10 via-purple-500/10 to-blue-500/10 py-24">

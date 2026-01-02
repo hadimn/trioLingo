@@ -37,10 +37,10 @@ const debouncedSearch = useDebounceFn(async (term: string) => {
     courses.value = [];
     return;
   }
-  
+
   isSearching.value = true;
   const response = await searchCourses(term);
-  
+
   if (response.status && response.data) {
     courses.value = response.data;
   } else {
@@ -172,31 +172,15 @@ const userMenuItems = computed(() => {
 
     <!-- Center navigation & Search -->
     <div class="hidden lg:flex items-center gap-3 flex-1 max-w-2xl mx-4">
-      <UNavigationMenu 
-        :items="Navigationitems" 
-        color="primary" 
-        variant="pill" 
-        highlight 
-        highlight-color="primary"
-      />
-      
+      <UNavigationMenu :items="Navigationitems" color="primary" variant="pill" highlight highlight-color="primary" />
+
       <!-- Desktop Search -->
-      <UInputMenu
-        v-if="isAuthenticated"
-        v-model:search-term="searchTerm"
-        :items="courseItems"
-        :loading="isSearching"
-        icon="i-lucide-search"
-        placeholder="Search courses..."
-        size="sm"
-        class="flex-1 max-w-sm"
-        ignore-filter
-        @update:model-value="onCourseSelect"
-      >
+      <UInputMenu v-if="isAuthenticated" v-model:search-term="searchTerm" :items="courseItems" :loading="isSearching"
+        icon="i-lucide-search" placeholder="Search courses..." size="sm" class="flex-1 max-w-sm" ignore-filter
+        @update:model-value="onCourseSelect">
         <template #empty>
           <div class="text-center text-sm text-muted py-2">
-            {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }}
-          </div>
+            {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }} </div>
         </template>
       </UInputMenu>
     </div>
@@ -212,22 +196,29 @@ const userMenuItems = computed(() => {
 
       <template v-else>
         <!-- Streak badge with REAL DATA -->
-        <UButton color="neutral" variant="ghost" icon="i-lucide-flame" class="hidden sm:flex">
+        <!-- <UButton color="neutral" variant="ghost" icon="i-lucide-flame" class="hidden sm:flex">
           <template #trailing>
             <UBadge color="warning" variant="solid">
               {{ userData?.current_streak || 0 }}
             </UBadge>
           </template>
-        </UButton>
+        </UButton> -->
+
+        <UTooltip :text="`Longest streak: ${userData?.longest_streak || 0}`">
+          <UButton color="neutral" variant="ghost" icon="i-lucide-flame" class="hidden sm:flex">
+            <template #trailing>
+              <UBadge color="warning" variant="solid">
+                {{ userData?.current_streak || 0 }}
+              </UBadge>
+            </template>
+          </UButton>
+        </UTooltip>
+
 
         <!-- User avatar with REAL DATA -->
         <UDropdownMenu :items="userMenuItems">
-          <UAvatar 
-            :src="userData?.profile_image || undefined" 
-            :alt="userData?.name || 'User'"
-            size="sm"
-            class="cursor-pointer" 
-          />
+          <UAvatar :src="userData?.profile_image || undefined" :alt="userData?.name || 'User'" size="sm"
+            class="cursor-pointer" />
         </UDropdownMenu>
       </template>
     </template>
@@ -236,21 +227,11 @@ const userMenuItems = computed(() => {
     <template #body>
       <!-- Mobile Search -->
       <div v-if="isAuthenticated" class="mb-4">
-        <UInputMenu
-          v-model:search-term="searchTerm"
-          :items="courseItems"
-          :loading="isSearching"
-          icon="i-lucide-search"
-          placeholder="Search courses..."
-          size="md"
-          ignore-filter
-          class="w-full"
-          @update:model-value="onCourseSelect"
-        >
+        <UInputMenu v-model:search-term="searchTerm" :items="courseItems" :loading="isSearching" icon="i-lucide-search"
+          placeholder="Search courses..." size="md" ignore-filter class="w-full" @update:model-value="onCourseSelect">
           <template #empty>
             <div class="text-center text-sm text-muted py-2">
-              {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }}
-            </div>
+              {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }} </div>
           </template>
         </UInputMenu>
       </div>
