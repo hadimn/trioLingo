@@ -5,6 +5,8 @@ import { useAuth } from '~/composables/auth/useAuth'
 import { usePopularPaths } from '~/composables/Home/usePopularPaths'
 import { UseStats } from '~/composables/Home/useStats'
 import { useAnimatedBackground } from '~/composables/useHeroBackgroundGsap'
+import { UseLatestCourses } from '~/composables/Home/useLatestCourses'
+import { UseSuggestedPaths } from '~/composables/Home/useSuggestedPaths'
 
 const backgroundRef = ref<HTMLDivElement | null>(null)
 
@@ -145,6 +147,161 @@ const formatNumber = (num: number): string => {
   return num.toString();
 };
 // Fetch Stats using useFetch || end
+
+// =================================================
+// latest courses section start
+// =================================================
+
+// Fetch latest courses || start
+const { getLatestCourses } = UseLatestCourses();
+const { data: latestCoursesData, pending: loadingLatestCourses, error: latestCoursesError } = getLatestCourses();
+
+const latestCourses = computed(() => {
+  if (latestCoursesData.value?.status) {
+    return latestCoursesData.value.data;
+  }
+  return [];
+});
+
+// First latestCourse in a variable called LargeCardCourse
+const LargeCardCourse = computed(() => {
+  if (latestCoursesData.value?.status && latestCoursesData.value.data.length > 0) {
+    return latestCoursesData.value.data[0];
+  }
+  return null;
+});
+
+// All other latestCourses in a variable called SmallCardCourses
+const SmallCardCourses = computed(() => {
+  if (latestCoursesData.value?.status && latestCoursesData.value.data.length > 1) {
+    return latestCoursesData.value.data.slice(1, 3); // Take the next two courses
+  }
+  return [];
+});
+
+// Helper function to format enrollment numbers
+const formatEnrollments = (count: number): string => {
+  if (count >= 1000000) {
+    return `${(count / 1000000).toFixed(1)}M`;
+  }
+  if (count >= 1000) {
+    return `${(count / 1000).toFixed(1)}K`;
+  }
+  return count.toString();
+};
+
+// Helper function to format duration (assumes minutes)
+const formatDuration = (minutes: number): string => {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+
+  if (hours > 0 && mins > 0) {
+    return `${hours}h ${mins}m`;
+  } else if (hours > 0) {
+    return `${hours}h`;
+  } else {
+    return `${mins}m`;
+  }
+};
+
+// Helper function to get level color
+const getLevelColor = (level: 'beginner' | 'intermediate' | 'advanced'): string => {
+  const colors = {
+    beginner: 'success',
+    intermediate: 'warning',
+    advanced: 'error'
+  };
+  return colors[level] || 'gray';
+};
+
+// Helper function to capitalize first letter
+const capitalizeFirst = (str: string): string => {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+};
+
+// Calculate total hours for stats
+const totalHours = computed(() => {
+  if (latestCourses.value.length === 0) return 0;
+  const totalMinutes = latestCourses.value.reduce((sum, course) => sum + course.total_duration, 0);
+  return Math.round(totalMinutes / 60);
+});
+
+// Calculate total enrollments for stats
+const totalEnrollments = computed(() => {
+  if (latestCourses.value.length === 0) return '0';
+  const total = latestCourses.value.reduce((sum, course) => sum + course.enrollments_count, 0);
+  return formatEnrollments(total);
+});
+
+// =================================================
+// latest courses section end
+// =================================================
+
+// =================================================
+// Recommended courses section start
+// =================================================
+
+// Fetch the recommended courses
+const { getSuggestedPaths } = UseSuggestedPaths();
+const { data: suggestedCoursesData, pending: loadingSuggestedCourses, error: suggestedCoursesError } = getSuggestedPaths();
+
+const suggestedCourses = computed(() => {
+  if (suggestedCoursesData.value?.status) {
+    return suggestedCoursesData.value.data;
+  }
+  return [];
+});
+
+
+// Helper function to get course icon based on topic
+const getCourseIcon = (topic: string): string => {
+  const topicLower = topic?.toLowerCase() || '';
+
+  if (topicLower.includes('javascript') || topicLower.includes('js')) return 'i-lucide-terminal';
+  if (topicLower.includes('design') || topicLower.includes('ui')) return 'i-lucide-figma';
+  if (topicLower.includes('database') || topicLower.includes('sql')) return 'i-lucide-database';
+  if (topicLower.includes('react') || topicLower.includes('vue')) return 'i-lucide-code-2';
+  if (topicLower.includes('python')) return 'i-lucide-snake';
+  if (topicLower.includes('data') || topicLower.includes('analytics')) return 'i-lucide-bar-chart-3';
+  if (topicLower.includes('machine') || topicLower.includes('ai')) return 'i-lucide-brain';
+  if (topicLower.includes('mobile') || topicLower.includes('app')) return 'i-lucide-smartphone';
+  if (topicLower.includes('web')) return 'i-lucide-globe';
+  if (topicLower.includes('security')) return 'i-lucide-shield';
+
+  return 'i-lucide-book-open'; // Default icon
+};
+
+// Helper function to get icon background color
+const getCourseIconBg = (level: 'beginner' | 'intermediate' | 'advanced'): string => {
+  const backgrounds = {
+    beginner: 'bg-success/20',
+    intermediate: 'bg-warning/20',
+    advanced: 'bg-error/20'
+  };
+  return backgrounds[level] || 'bg-primary/20';
+};
+
+// Helper function to get icon text color
+const getCourseIconColor = (level: 'beginner' | 'intermediate' | 'advanced'): string => {
+  const colors = {
+    beginner: 'text-success',
+    intermediate: 'text-warning',
+    advanced: 'text-error'
+  };
+  return colors[level] || 'text-primary';
+};
+
+// Helper function to generate random progress (for demo purposes)
+// Remove this and use actual progress data if available
+const getRandomProgress = (): number | undefined => {
+  const progressOptions = [25, 35, 50, 60, 75, 80, 90];
+  return progressOptions[Math.floor(Math.random() * progressOptions.length)];
+};
+
+// =================================================
+// Recommended courses section end
+// =================================================
+
 
 onMounted(() => {
   initAnimations()
@@ -555,12 +712,30 @@ onBeforeUnmount(() => {
         </UButton>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Loading State -->
+      <div v-if="loadingLatestCourses" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <USkeleton class="h-150 lg:row-span-2" />
+        <div class="space-y-6">
+          <USkeleton class="h-70" />
+          <USkeleton class="h-70" />
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div v-else-if="latestCoursesError" class="text-center py-12">
+        <UIcon name="i-lucide-alert-circle" class="text-4xl text-error mb-4" />
+        <p class="text-error">Failed to load courses. Please try again later.</p>
+      </div>
+
+      <!-- Courses Grid -->
+      <div v-else-if="latestCourses.length > 0" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Featured Large Card (First Course) -->
-        <UCard variant="outline"
-          class="lg:row-span-2 hover:shadow-2xl transition-all duration-300 group overflow-hidden">
+        <UCard v-if="LargeCardCourse" variant="outline"
+          class="lg:row-span-2 hover:shadow-2xl transition-all duration-300 group overflow-hidden cursor-pointer">
           <div class="relative h-48 -mt-6 -mx-6 mb-6 overflow-hidden bg-linear-to-br from-primary/20 to-purple-500/20">
-            <div class="absolute inset-0 flex items-center justify-center">
+            <img v-if="LargeCardCourse.image_url" :src="LargeCardCourse.image_url" :alt="LargeCardCourse.title"
+              class="absolute inset-0 w-full h-full object-cover" />
+            <div v-else class="absolute inset-0 flex items-center justify-center">
               <UIcon name="i-lucide-code-2" class="text-8xl text-primary/30" />
             </div>
             <UBadge color="success" variant="solid" class="absolute top-4 right-4">
@@ -570,33 +745,43 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="space-y-4">
-            <div class="flex items-center gap-2 text-sm">
-              <UBadge color="primary" variant="soft" size="sm">Web Development</UBadge>
-              <UBadge color="warning" variant="soft" size="sm">Intermediate</UBadge>
+            <div class="flex items-center gap-2 text-sm flex-wrap">
+              <UBadge v-for="(topic, index) in LargeCardCourse.topics.slice(0, 2)" :key="index" color="primary"
+                variant="soft" size="sm">
+                {{ topic }}
+              </UBadge>
+              <UBadge v-if="LargeCardCourse.topics.length > 2" color="neutral" variant="soft" size="sm">
+                +{{ LargeCardCourse.topics.length - 2 }}
+              </UBadge>
+              <UBadge :color="getLevelColor(LargeCardCourse.level) as any" variant="soft" size="sm">
+                {{ capitalizeFirst(LargeCardCourse.level) }}
+              </UBadge>
             </div>
 
             <h3 class="text-2xl font-bold text-highlighted group-hover:text-primary transition-colors">
-              Advanced React Patterns & Performance
+              {{ LargeCardCourse.title }}
             </h3>
 
-            <p class="text-muted">
-              Master advanced React concepts including custom hooks, context optimization, performance tuning, and
-              modern
-              state management patterns. Build scalable applications with confidence.
+            <p class="text-muted line-clamp-3">
+              {{ LargeCardCourse.description }}
             </p>
 
             <div class="flex flex-wrap gap-3 pt-2">
               <div class="flex items-center gap-2 text-sm text-muted">
                 <UIcon name="i-lucide-book-open" class="text-primary" />
-                <span class="font-medium">24 lessons</span>
+                <span class="font-medium">{{ LargeCardCourse.total_lessons }} lessons</span>
               </div>
               <div class="flex items-center gap-2 text-sm text-muted">
                 <UIcon name="i-lucide-clock" class="text-primary" />
-                <span class="font-medium">8 hours</span>
+                <span class="font-medium">{{ formatDuration(LargeCardCourse.total_duration) }}</span>
               </div>
               <div class="flex items-center gap-2 text-sm text-muted">
                 <UIcon name="i-lucide-users" class="text-primary" />
-                <span class="font-medium">1.2K enrolled</span>
+                <span class="font-medium">{{ formatEnrollments(LargeCardCourse.enrollments_count) }} enrolled</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm text-muted">
+                <UIcon name="i-lucide-globe" class="text-primary" />
+                <span class="font-medium">{{ LargeCardCourse.language }}</span>
               </div>
             </div>
 
@@ -615,10 +800,13 @@ onBeforeUnmount(() => {
                   <UIcon name="i-lucide-user" class="text-sm text-blue-500" />
                 </div>
               </div>
-              <span class="text-sm text-muted">+1.2K students learning now</span>
+              <span class="text-sm text-muted">+{{ formatEnrollments(LargeCardCourse.enrollments_count) }} students
+                learning
+                now</span>
             </div>
 
-            <UButton color="primary" size="lg" block class="mt-4" trailing-icon="i-lucide-arrow-right">
+            <UButton color="primary" size="lg" block class="mt-4" trailing-icon="i-lucide-arrow-right"
+              :to="`/courses/${LargeCardCourse.course_id}`">
               Start Learning
             </UButton>
           </div>
@@ -626,64 +814,73 @@ onBeforeUnmount(() => {
 
         <!-- Smaller Cards Grid -->
         <div class="space-y-6">
-          <UCard v-for="i in 2" :key="i" variant="subtle"
+          <UCard v-for="course in SmallCardCourses" :key="course.course_id" variant="subtle"
             class="hover:shadow-xl transition-all duration-300 hover:border-primary/50 cursor-pointer group">
-            <div class="flex gap-4">
-              <div class="shrink-0">
-                <div
-                  class="w-16 h-16 rounded-lg bg-linear-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <UIcon :name="i === 1 ? 'i-lucide-brain' : 'i-lucide-database'" class="text-3xl text-blue-500" />
+            <NuxtLink :to="`/courses/${course.course_id}`" class="block">
+              <div class="flex gap-4">
+                <div class="shrink-0">
+                  <div v-if="course.image_url"
+                    class="w-16 h-16 rounded-lg overflow-hidden group-hover:scale-110 transition-transform">
+                    <img :src="course.image_url" :alt="course.title" class="w-full h-full object-cover" />
+                  </div>
+                  <div v-else
+                    class="w-16 h-16 rounded-lg bg-linear-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <UIcon name="i-lucide-book-open" class="text-3xl text-blue-500" />
+                  </div>
+                </div>
+
+                <div class="flex-1 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                      <h3
+                        class="text-lg font-bold text-highlighted group-hover:text-primary transition-colors line-clamp-1">
+                        {{ course.title }}
+                      </h3>
+                      <p class="text-sm text-muted capitalize">{{ course.level }}</p>
+                    </div>
+                    <UBadge color="primary" variant="outline" size="sm" class="shrink-0">
+                      {{ course.total_lessons }} lessons
+                    </UBadge>
+                  </div>
+
+                  <p class="text-sm text-muted line-clamp-2">
+                    {{ course.description }}
+                  </p>
+
+                  <div class="flex items-center justify-between pt-2">
+                    <div class="flex items-center gap-3 text-xs text-muted">
+                      <div class="flex items-center gap-1">
+                        <UIcon name="i-lucide-users" />
+                        <span>{{ formatEnrollments(course.enrollments_count) }}</span>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <UIcon name="i-lucide-clock" />
+                        <span>{{ formatDuration(course.total_duration) }}</span>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <UIcon name="i-lucide-globe" />
+                        <span class="uppercase text-xs">{{ course.language }}</span>
+                      </div>
+                    </div>
+                    <UButton color="primary" variant="ghost" size="xs" trailing-icon="i-lucide-arrow-right">
+                      View
+                    </UButton>
+                  </div>
                 </div>
               </div>
-
-              <div class="flex-1 space-y-3">
-                <div class="flex items-start justify-between">
-                  <div>
-                    <h3
-                      class="text-lg font-bold text-highlighted group-hover:text-primary transition-colors line-clamp-1">
-                      {{ i === 1 ? 'Machine Learning Fundamentals' : 'PostgreSQL Mastery' }}
-                    </h3>
-                    <p class="text-sm text-muted">{{ i === 1 ? 'Advanced' : 'Beginner' }}</p>
-                  </div>
-                  <UBadge color="primary" variant="outline" size="sm">
-                    {{ i === 1 ? '18' : '15' }} lessons
-                  </UBadge>
-                </div>
-
-                <p class="text-sm text-muted line-clamp-2">
-                  {{ i === 1
-                    ? 'Learn the core concepts of ML, neural networks, and build your first AI models from scratch.'
-                    : 'Master database design, queries, indexing, and optimization for production applications.'
-                  }}
-                </p>
-
-                <div class="flex items-center justify-between pt-2">
-                  <div class="flex items-center gap-4 text-xs text-muted">
-                    <div class="flex items-center gap-1">
-                      <UIcon name="i-lucide-users" />
-                      <span>{{ i === 1 ? '856' : '2.1K' }}</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                      <UIcon name="i-lucide-clock" />
-                      <span>{{ i === 1 ? '6h' : '4h' }}</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                      <UIcon name="i-lucide-star" class="text-warning" />
-                      <span class="font-medium">4.8</span>
-                    </div>
-                  </div>
-                  <UButton color="primary" variant="ghost" size="xs" trailing-icon="i-lucide-arrow-right">
-                    View
-                  </UButton>
-                </div>
-              </div>
-            </div>
+            </NuxtLink>
           </UCard>
         </div>
       </div>
 
+      <!-- Empty State -->
+      <div v-else class="text-center py-12">
+        <UIcon name="i-lucide-inbox" class="text-4xl text-muted mb-4" />
+        <p class="text-muted">No courses available at the moment.</p>
+      </div>
+
       <!-- Quick Stats Banner -->
-      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div v-if="latestCourses.length > 0" class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
         <div
           class="flex items-center gap-4 p-6 rounded-lg bg-linear-to-br from-primary/10 to-primary/5 border border-primary/20">
           <div class="shrink-0">
@@ -692,7 +889,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div>
-            <div class="text-2xl font-bold text-highlighted">12+</div>
+            <div class="text-2xl font-bold text-highlighted">{{ latestCourses.length }}+</div>
             <div class="text-sm text-muted">New courses this month</div>
           </div>
         </div>
@@ -705,7 +902,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div>
-            <div class="text-2xl font-bold text-highlighted">500+</div>
+            <div class="text-2xl font-bold text-highlighted">{{ totalHours }}+</div>
             <div class="text-sm text-muted">Hours of video content</div>
           </div>
         </div>
@@ -718,8 +915,8 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div>
-            <div class="text-2xl font-bold text-highlighted">98%</div>
-            <div class="text-sm text-muted">Student satisfaction</div>
+            <div class="text-2xl font-bold text-highlighted">{{ totalEnrollments }}</div>
+            <div class="text-sm text-muted">Total enrollments</div>
           </div>
         </div>
       </div>
@@ -727,8 +924,10 @@ onBeforeUnmount(() => {
 
 
 
+
     <!-- suggest courses section -->
-    <UContainer class="py-21" v-if="isAuthenticated">
+    <!-- Suggested courses section -->
+    <UContainer class="py-24" v-if="isAuthenticated">
       <div class="text-center mb-16">
         <h2 class="text-4xl font-bold text-highlighted mb-4">
           Suggested Courses for You
@@ -738,80 +937,107 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <UCard>
-          <template #header>
-            <div class="flex items-center gap-3">
-              <UIcon name="i-lucide-terminal" class="text-3xl text-green-500" />
-              <h3 class="text-xl font-bold text-highlighted">
-                Introduction to JavaScript
-              </h3>
-            </div>
-          </template>
-          <p class="text-muted mb-4">
-            Learn the fundamentals of JavaScript, the language of the web.
-          </p>
-          <div class="flex items-center gap-2 text-sm text-muted mb-4">
-            <UIcon name="i-lucide-signal" class="text-lg" />
-            <span>Beginner</span>
-            <UIcon name="i-lucide-clock" class="text-lg ml-4" />
-            <span>4 weeks</span>
-          </div>
-          <UProgress :value="75" class="mb-4" :ui="{ indicator: 'bg-green-500' }" />
-          <UButton class="bg-green-500 hover:bg-green-300" variant="solid" block>
-            Continue Course
-          </UButton>
-        </UCard>
+      <!-- Loading State -->
+      <div v-if="loadingSuggestedCourses" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <USkeleton v-for="i in 3" :key="i" class="h-95" />
+      </div>
 
-        <UCard>
+      <!-- Error State -->
+      <div v-else-if="suggestedCoursesError" class="text-center py-12">
+        <UIcon name="i-lucide-alert-circle" class="text-4xl text-error mb-4" />
+        <p class="text-error">Failed to load suggested courses. Please try again later.</p>
+      </div>
+
+      <!-- Courses Grid -->
+      <div v-else-if="suggestedCourses.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <UCard v-for="course in suggestedCourses" :key="course.course_id"
+          class="hover:shadow-xl transition-all duration-300 group cursor-pointer">
           <template #header>
-            <div class="flex items-center gap-3">
-              <UIcon name="i-lucide-figma" class="text-3xl text-purple-500" />
-              <h3 class="text-xl font-bold text-highlighted">
-                UI/UX Design Principles
-              </h3>
+            <div class="flex items-start gap-3">
+              <!-- Course Icon/Image -->
+              <div v-if="course.image_url" class="shrink-0 w-12 h-12 rounded-lg overflow-hidden">
+                <img :src="course.image_url" :alt="course.title" class="w-full h-full object-cover" />
+              </div>
+              <div v-else class="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center"
+                :class="getCourseIconBg(course.level)">
+                <UIcon :name="getCourseIcon(course.topics[0] as string)" class="text-2xl"
+                  :class="getCourseIconColor(course.level)" />
+              </div>
+
+              <!-- Course Title -->
+              <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-bold text-highlighted group-hover:text-primary transition-colors line-clamp-2">
+                  {{ course.title }}
+                </h3>
+              </div>
             </div>
           </template>
-          <p class="text-muted mb-4">
-            Explore the core principles of user interface and user experience design.
+
+          <!-- Course Description -->
+          <p class="text-muted mb-4 line-clamp-3">
+            {{ course.description }}
           </p>
-          <div class="flex items-center gap-2 text-sm text-muted mb-4">
-            <UIcon name="i-lucide-signal" class="text-lg" />
-            <span>Intermediate</span>
-            <UIcon name="i-lucide-clock" class="text-lg ml-4" />
-            <span>6 weeks</span>
+
+          <!-- Course Meta Info -->
+          <div class="flex items-center gap-4 text-sm text-muted mb-4">
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-signal" class="text-lg" />
+              <span class="capitalize">{{ course.level }}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-book-open" class="text-lg" />
+              <span>{{ course.total_lessons }} lessons</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <UIcon name="i-lucide-clock" class="text-lg" />
+              <span>{{ formatDuration(course.total_duration) }}</span>
+            </div>
           </div>
-          <UProgress :value="50" class="mb-4" :ui="{ indicator: 'bg-purple-500' }" />
-          <UButton class="bg-purple-500 hove:bg-purple-300" variant="solid" block>
+
+          <!-- Topics/Tags -->
+          <div class="flex flex-wrap gap-2 mb-4">
+            <UBadge v-for="(topic, index) in course.topics.slice(0, 3)" :key="index"
+              :color="getLevelColor(course.level) as any" variant="soft" size="sm">
+              {{ topic }}
+            </UBadge>
+            <UBadge v-if="course.topics.length > 3" color="neutral" variant="soft" size="sm">
+              +{{ course.topics.length - 3 }}
+            </UBadge>
+          </div>
+
+          <!-- Enrollments Info -->
+          <div class="flex items-center gap-2 text-sm text-muted mb-4 pb-4 border-b border-default">
+            <UIcon name="i-lucide-users" class="text-lg" />
+            <span>{{ formatEnrollments(course.enrollments_count) }} enrolled</span>
+            <span class="mx-1">•</span>
+            <UIcon name="i-lucide-globe" class="text-base" />
+            <span class="uppercase text-xs">{{ course.language }}</span>
+          </div>
+
+          <!-- Progress Bar (Random for demo - you can add actual progress if available) -->
+          <UProgress :model-value="getRandomProgress()" class="mb-4" :color="getLevelColor(course.level) as any" />
+
+          <!-- Action Button -->
+          <UButton :color="getLevelColor(course.level) as any" variant="solid" block :to="`/courses/${course.course_id}`"
+            trailing-icon="i-lucide-arrow-right">
             View Course
           </UButton>
         </UCard>
+      </div>
 
-        <UCard>
-          <template #header>
-            <div class="flex items-center gap-3">
-              <UIcon name="i-lucide-database" class="text-3xl text-blue-500" />
-              <h3 class="text-xl font-bold text-highlighted">
-                SQL for Data Analysis
-              </h3>
-            </div>
-          </template>
-          <p class="text-muted mb-4">
-            Learn to query and manipulate data using SQL for effective data analysis.
-          </p>
-          <div class="flex items-center gap-2 text-sm text-muted mb-4">
-            <UIcon name="i-lucide-signal" class="text-lg" />
-            <span>Beginner</span>
-            <UIcon name="i-lucide-clock" class="text-lg ml-4" />
-            <span>3 weeks</span>
-          </div>
-          <UProgress :value="90" class="mb-4" :ui="{ indicator: 'bg-blue-500' }" />
-          <UButton class="bg-blue-500 hover:bg-blue-300" variant="solid" block>
-            Course Completed
-          </UButton>
-        </UCard>
+      <!-- Empty State -->
+      <div v-else class="text-center py-12">
+        <UIcon name="i-lucide-lightbulb" class="text-4xl text-muted mb-4" />
+        <h3 class="text-xl font-bold text-highlighted mb-2">No Suggestions Yet</h3>
+        <p class="text-muted max-w-md mx-auto mb-6">
+          Start exploring courses and we'll provide personalized recommendations based on your interests.
+        </p>
+        <UButton color="primary" size="lg" to="/courses">
+          Browse All Courses
+        </UButton>
       </div>
     </UContainer>
+
 
 
     <!-- CTA Section -->

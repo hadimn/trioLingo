@@ -1,12 +1,73 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
+import type { Course } from "~~/types/course";
 import { useAuth } from "~/composables/auth/useAuth";
+import { useCourseSearch } from "~/composables/useCourseSearch";
 
 const { isAuthenticated, logout } = useAuth();
+const { searchCourses } = useCourseSearch();
 
 const toast = useToast();
-
 const route = useRoute();
+
+// Search functionality
+const searchTerm = ref('');
+const courses = ref<Course[]>([]);
+const isSearching = ref(false);
+
+function useDebounceFn(fn: Function, delay: number) {
+  let timeoutId: NodeJS.Timeout;
+  return (...args: any[]) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), delay);
+  };
+}
+
+// Debounce search to avoid too many API calls
+const debouncedSearch = useDebounceFn(async (term: string) => {
+  if (!term || term.length < 2) {
+    courses.value = [];
+    return;
+  }
+  
+  isSearching.value = true;
+  const response = await searchCourses(term);
+  
+  if (response.status && response.data) {
+    courses.value = response.data;
+  } else {
+    courses.value = [];
+    toast.add({
+      title: 'Search Error',
+      description: 'Failed to search courses.',
+      color: 'error'
+    });
+  }
+  isSearching.value = false;
+}, 300);
+
+watch(searchTerm, (newValue) => {
+  debouncedSearch(newValue);
+});
+
+// Transform courses for InputMenu
+const courseItems = computed(() => {
+  return courses.value.map(course => ({
+    label: course.title,
+    description: course.description,
+    value: course.course_id,
+    icon: 'i-lucide-graduation-cap',
+    // Store the full course object for navigation
+    course: course
+  }));
+});
+
+// Handle course selection
+function onCourseSelect(item: any) {
+  if (item?.value) {
+    navigateTo(`/learn/course/${item.value}`);
+  }
+}
 
 // Define your navigation items
 const Navigationitems = computed<NavigationMenuItem[]>(() => [
@@ -102,9 +163,36 @@ const userMenuItems = computed(() => {
       </div>
     </template>
 
-    <!-- Center navigation -->
-    <UNavigationMenu :items="Navigationitems" color="primary" variant="pill" highlight highlight-color="primary"
-      class="hidden lg:flex" />
+    <!-- Center navigation & Search -->
+    <div class="hidden lg:flex items-center gap-3 flex-1 max-w-2xl mx-4">
+      <UNavigationMenu 
+        :items="Navigationitems" 
+        color="primary" 
+        variant="pill" 
+        highlight 
+        highlight-color="primary"
+      />
+      
+      <!-- Desktop Search -->
+      <UInputMenu
+        v-if="isAuthenticated"
+        v-model:search-term="searchTerm"
+        :items="courseItems"
+        :loading="isSearching"
+        icon="i-lucide-search"
+        placeholder="Search courses..."
+        size="sm"
+        class="flex-1 max-w-sm"
+        ignore-filter
+        @update:model-value="onCourseSelect"
+      >
+        <template #empty>
+          <div class="text-center text-sm text-muted py-2">
+            {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }}
+          </div>
+        </template>
+      </UInputMenu>
+    </div>
 
     <!-- Right side actions -->
     <template #right>
@@ -140,6 +228,27 @@ const userMenuItems = computed(() => {
 
     <!-- Mobile menu content -->
     <template #body>
+      <!-- Mobile Search -->
+      <div v-if="isAuthenticated" class="mb-4">
+        <UInputMenu
+          v-model:search-term="searchTerm"
+          :items="courseItems"
+          :loading="isSearching"
+          icon="i-lucide-search"
+          placeholder="Search courses..."
+          size="md"
+          ignore-filter
+          class="w-full"
+          @update:model-value="onCourseSelect"
+        >
+          <template #empty>
+            <div class="text-center text-sm text-muted py-2">
+              {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }}
+            </div>
+          </template>
+        </UInputMenu>
+      </div>
+
       <!-- Mobile navigation -->
       <UNavigationMenu :items="Navigationitems" orientation="vertical" class="-mx-2.5" />
 
