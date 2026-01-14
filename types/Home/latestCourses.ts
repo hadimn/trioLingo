@@ -10,4 +10,5 @@ export interface HomeLatestCourse{
     enrollments_count:number;
     total_lessons:number;
     total_duration:number;
+    average_rating:number;
 }

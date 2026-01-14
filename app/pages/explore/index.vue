@@ -339,7 +339,7 @@ onMounted(() => {
           v-for="course in filteredCourses"
           :key="course.course_id"
           class="group cursor-pointer hover:ring-2 hover:ring-primary transition-all duration-200"
-          @click="navigateTo(`/learn/course/${course.course_id}`)"
+          @click="navigateTo(`/learning/${course.course_id}`)"
         >
           <!-- Course Image -->
           <div class="relative aspect-video mb-4 rounded-lg overflow-hidden bg-elevated">

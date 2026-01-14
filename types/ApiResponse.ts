@@ -1,3 +1,5 @@
+// types/shop/ApiResponse.ts
+
 export interface ApiSuccessResponse<T> {
   status: true;
   message: string;

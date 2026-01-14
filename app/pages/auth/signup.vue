@@ -32,6 +32,13 @@ const fields: AuthFormField[] = [
     required: true
   },
   {
+    name: 'username',
+    type: 'text',
+    label: 'Username',
+    placeholder: 'Enter your username',
+    required: true,
+  },
+  {
     name: 'password',
     label: 'Password',
     type: 'password',
@@ -50,6 +57,7 @@ const fields: AuthFormField[] = [
 const schema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
+  username: z.string().min(2),
   password: z.string().min(8),
   passwordConfirmation: z.string().min(8)
 }).refine(data => data.password === data.passwordConfirmation, {
@@ -63,66 +71,68 @@ const { register } = useAuth()
 const registerLoading = ref(false);
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
-  registerLoading.value = true;
-  const response = await register(payload.data.name, payload.data.email, payload.data.password, payload.data.passwordConfirmation);
-  console.log('Sign up submitted:', payload.data)
-  toast.add({
-    title: 'Welcome!',
-    description: 'Account created successfully! please verify your email.',
-    color: 'success'
-  })
-  registerLoading.value = false;
+  try {
+    registerLoading.value = true;
+    const response = await register(payload.data.name, payload.data.email, payload.data.username, payload.data.password, payload.data.passwordConfirmation);
+    console.log('Sign up submitted:', payload.data)
+    toast.add({
+      title: 'Welcome!',
+      description: 'Account created successfully! please verify your email.',
+      color: 'success'
+    })
+    registerLoading.value = false;
 
-  if (response.status) {
-    // Store user ID in cookie for verification page
-    useCookie('verification_user_id', {
-      maxAge: 60 * 10, // 10 minutes
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    }).value = String(response.data.user_id);
+    if (response.status) {
+      // Store user ID in cookie for verification page
+      useCookie('verification_user_id', {
+        maxAge: 60 * 10, // 10 minutes
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+      }).value = String(response.data.user_id);
 
-    navigateTo(`/auth/verify?userId=${response.data.user_id}&email=${payload.data.email}`);
-  } else {
+      navigateTo(`/auth/verify?userId=${response.data.user_id}&email=${payload.data.email}`);
+    } else {
+      toast.add({
+        title: 'Error!',
+        description: response.message,
+        color: 'error'
+      });
+    }
+  } catch (error) {
+    registerLoading.value = false;
     toast.add({
       title: 'Error!',
-      description: response.message,
+      description: (error as string) || 'An unexpected error occurred.',
       color: 'error'
     });
+  } finally {
+    registerLoading.value = false;
   }
-  
 }
 </script>
 
 <template>
   <div class="min-h-screen bg-linear-to-br from-blue-50 to-green-50 dark:from-gray-900 dark:to-gray-800">
-    
+
     <!-- Desktop Layout -->
     <div class="hidden lg:grid lg:grid-cols-2 min-h-screen">
-      
+
       <!-- Left Column - Form -->
       <div class="flex items-center justify-center p-12">
         <div class="w-full max-w-md">
           <UPageCard class="shadow-2xl">
-            <UAuthForm
-              :schema="schema"
-              :fields="fields"
-              :submit="{
-                label: 'CREATE ACCOUNT',
-                color: 'primary',
-                block: true,
-                size: 'xl',
-                loading: registerLoading,
-                disabled: registerLoading,
-              }"
-              @submit="onSubmit"
-            >
+            <UAuthForm :schema="schema" :fields="fields" :submit="{
+              label: 'CREATE ACCOUNT',
+              color: 'primary',
+              block: true,
+              size: 'xl',
+              loading: registerLoading,
+              disabled: registerLoading,
+            }" @submit="onSubmit">
               <template #description>
                 <div class="text-sm text-muted">
                   Already have an account?
-                  <ULink
-                    to="/auth/login"
-                    class="text-blue-600 dark:text-blue-400 font-semibold hover:underline"
-                  >
+                  <ULink to="/auth/login" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
                     LOG IN
                   </ULink>
                 </div>
@@ -187,7 +197,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     <!-- Mobile Layout -->
     <div class="lg:hidden flex items-center justify-center min-h-screen p-4">
       <div class="w-full max-w-md">
-        
+
         <div class="text-center mb-8">
           <NuxtLink to="/" class="inline-flex items-center gap-2 mb-4">
             <UIcon name="i-lucide-languages" class="h-12 w-12 text-blue-500" />
@@ -205,26 +215,18 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         </div>
 
         <UPageCard class="shadow-xl">
-          <UAuthForm
-            :schema="schema"
-            :fields="fields"
-            :submit="{
-              label: 'CREATE ACCOUNT',
-              color: 'primary',
-              block: true,
-              size: 'lg',
-              loading: registerLoading,
-              disabled: registerLoading,
-            }"
-            @submit="onSubmit"
-          >
+          <UAuthForm :schema="schema" :fields="fields" :submit="{
+            label: 'CREATE ACCOUNT',
+            color: 'primary',
+            block: true,
+            size: 'lg',
+            loading: registerLoading,
+            disabled: registerLoading,
+          }" @submit="onSubmit">
             <template #description>
               <div class="text-sm text-muted">
                 Already have an account?
-                <ULink
-                  to="/auth/login"
-                  class="text-blue-600 dark:text-blue-400 font-semibold hover:underline"
-                >
+                <ULink to="/auth/login" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
                   LOG IN
                 </ULink>
               </div>

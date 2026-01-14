@@ -3,7 +3,7 @@
 import type { NuxtError } from '#app'
 
 useHead({
-  title: 'Error - TrioLingo',
+  title: 'Error',
 })
 
 const props = defineProps({

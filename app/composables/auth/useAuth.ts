@@ -1,6 +1,7 @@
 // composables/useAuth.ts
 import type { ApiResponse } from "~~/types/ApiResponse";
 import type { UserAuth, User } from "~~/types/User";
+import { useAuthUser } from "../global/useAuthUser";
 
 export const useAuth = () => {
   const accessToken = useCookie("access-token");
@@ -26,6 +27,7 @@ export const useAuth = () => {
   const register = async (
     name: string,
     email: string,
+    username: string,
     password: string,
     password_confirmation: string
   ): Promise<ApiResponse<UserAuth<User>>> => {
@@ -37,6 +39,7 @@ export const useAuth = () => {
           name,
           email,
           password,
+          username,
           password_confirmation,
         },
       }
@@ -112,6 +115,12 @@ export const useAuth = () => {
     return response;
   };
 
+  const isCurrentUser = (username: string): boolean => {
+    const { user } = useAuthUser();
+    return user.value?.username === username;
+  };
+
+
   return {
     accessToken,
     isAuthenticated,
@@ -119,6 +128,7 @@ export const useAuth = () => {
     logout,
     verifyToken,
     register,
-    resendVerificationOtp
+    resendVerificationOtp,
+    isCurrentUser,
   };
 };

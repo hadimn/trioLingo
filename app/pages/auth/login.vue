@@ -1,3 +1,4 @@
+<!-- pages/auth/login.vue -->
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
@@ -5,6 +6,13 @@ import { useAuth } from '~/composables/auth/useAuth';
 import type { ApiErrorResponse } from '~~/types/ApiResponse';
 
 const toast = useToast()
+
+// take the url parameter "redirect" and set it to the ref "redirect"
+const redirect = ref('')
+
+if(useRoute().query.redirect){
+  redirect.value = String(useRoute().query.redirect)
+}
 
 definePageMeta({
   title: 'Login - TrioLingo',
@@ -93,7 +101,11 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         description: response.message,
         color: 'success'
       });
-      navigateTo('/');
+      if (redirect.value){
+        navigateTo('/' + redirect.value)
+      } else{
+        navigateTo('/');
+      }
     }
   } catch (error: any) {
     const errorResponse = error.data as ApiErrorResponse;

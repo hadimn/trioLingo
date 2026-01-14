@@ -1,6 +1,7 @@
+// plugins/01.auth-init.ts
+
 import { useAuth } from "~/composables/auth/useAuth";
 
-// plugins/01.auth-init.ts
 export default defineNuxtPlugin(async () => {
   const { verifyToken, logout, isAuthenticated } = useAuth();
 

@@ -39,7 +39,7 @@ const debouncedSearch = useDebounceFn(async (term: string) => {
   }
 
   isSearching.value = true;
-  const response = await searchCourses(term);
+  const response = await searchCourses();
 
   if (response.status && response.data) {
     courses.value = response.data;
@@ -72,7 +72,7 @@ const courseItems = computed(() => {
 // Handle course selection
 function onCourseSelect(item: any) {
   if (item?.value) {
-    navigateTo(`/learn/course/${item.value}`);
+    navigateTo(`/courses/${item.value}`);
   }
 }
 
@@ -81,7 +81,7 @@ const Navigationitems = computed<NavigationMenuItem[]>(() => [
   {
     label: "Learn",
     icon: "i-lucide-graduation-cap",
-    to: "/learn",
+    to: "/learning",
     active: route.path === "/learn",
   },
   {
@@ -218,7 +218,7 @@ const userMenuItems = computed(() => {
         <!-- User avatar with REAL DATA -->
         <UDropdownMenu :items="userMenuItems">
           <UAvatar :src="userData?.profile_image || undefined" :alt="userData?.name || 'User'" size="sm"
-            class="cursor-pointer" />
+            class="cursor-pointer ring-4 ring-elevated flex justify-center items-center" />
         </UDropdownMenu>
       </template>
     </template>
