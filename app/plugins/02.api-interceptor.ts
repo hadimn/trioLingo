@@ -1,4 +1,5 @@
 import { useAuth } from "~/composables/auth/useAuth";
+import { isPublicPath } from "../utils/route";
 // plugins/02.api-interceptor.ts
 export default defineNuxtPlugin(() => {
   const { logout } = useAuth();
@@ -10,7 +11,15 @@ export default defineNuxtPlugin(() => {
       // Auto-logout on 401 Unauthorized
       if (response.status === 401) {
         logout(true);
-        router.push('/auth/login');
+        
+        // Use useRequestURL().pathname for server-side reliability
+        const currentPath = useRequestURL().pathname
+        const isPublic = isPublicPath(currentPath)
+
+        // Only redirect to login if we are NOT on a public route
+        if (!isPublic) {
+          navigateTo(`/auth/login?redirect=${currentPath}`);
+        }
       }
     },
   });

@@ -1,46 +1,38 @@
 // middleware/auth.global.ts
+import { isPublicPath, isGuestOnlyPath } from '../utils/route'
+
 export default defineNuxtRouteMiddleware(async (to) => {
-  const accessToken = useCookie('access-token')
+  const accessToken = useCookie('access-token', {
+    sameSite: 'none',
+    secure: true,
+  })
   const { user, fetchUser } = useAuthUser()
-  const isAuthenticated = !!accessToken.value
+  let isAuthenticated = !!accessToken.value
 
-  // Routes that should NOT be accessible when logged in
-  const guestOnlyRoutes = [
-    '/auth/login',
-    '/auth/signup',
-    '/auth/verify',
-    '/auth/forgot-password'
-  ]
-
-  // Routes that DO NOT require authentication
-  const publicRoutes = [
-    '/',
-    '/auth/login',
-    '/auth/signup',
-    '/auth/verify',
-    '/auth/forgot-password'
-  ]
+  const isPublic = isPublicPath(to.path)
+  const isGuestOnly = isGuestOnlyPath(to.path)
 
   // If authenticated but no user data, fetch it
   if (isAuthenticated && !user.value) {
     try {
       await fetchUser()
     } catch (error) {
-      // Token is invalid
       accessToken.value = null
-      if (!publicRoutes.includes(to.path)) {
-        return navigateTo('/auth/login')
+      isAuthenticated = false
+      
+      if (!isPublic) {
+        return navigateTo(`/auth/login?redirect=${to.fullPath}`)
       }
     }
   }
 
   // 1️⃣ Logged-in user trying to access guest-only pages
-  if (isAuthenticated && guestOnlyRoutes.includes(to.path)) {
+  if (isAuthenticated && isGuestOnly) {
     return navigateTo('/')
   }
 
   // 2️⃣ Guest trying to access protected pages
-  if (!isAuthenticated && !publicRoutes.includes(to.path)) {
-    return navigateTo('/auth/login')
+  if (!isAuthenticated && !isPublic) {
+    return navigateTo(`/auth/login?redirect=${to.fullPath}`)
   }
 })

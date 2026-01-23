@@ -4,8 +4,22 @@ import type {ApiResponse} from "~~/types/ApiResponse";
 export const UseGetShopCourse = () => {
   const config = useRuntimeConfig();
   const apiUrl = config.public.apiBaseUrl;
-  // token
   const token = useCookie("access-token");
+
+  // Make headers reactive using computed
+  const headers = computed(() => {
+    const h: Record<string, string> = {
+      Accept: "application/json",
+    };
+    
+    // Only add Authorization header if token exists
+    if (token.value) {
+      h.Authorization = `Bearer ${token.value}`;
+    }
+    
+    return h;
+  });
+
   const {
     data: courses,
     pending,
@@ -13,10 +27,8 @@ export const UseGetShopCourse = () => {
     refresh,
   } = useFetch<ApiResponse<ShopCourse[]>>(`${apiUrl}/shop/courses`, {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token.value}`,
-    },
+    headers: headers,
+    watch: [token], // Re-fetch when token changes
   });
 
   return {

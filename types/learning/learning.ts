@@ -6,6 +6,7 @@ export interface EnrolledCourse {
   title: string
   description: string
   image_url: string | null
+  video_url: string | null
   level: string
   language: string
   total_lessons: number
@@ -20,6 +21,8 @@ export interface CourseStructure {
   course_id: number
   title: string
   description: string
+  image_url:string | null
+  video_url:string | null
   level: string
   sections: Section[]
 }

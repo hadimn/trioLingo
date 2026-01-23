@@ -13,13 +13,17 @@ const toast = useToast();
 const route = useRoute();
 
 // Fetch user details
-const { data: userResponse, pending: loadingUser, error: userError } = getUserDetails();
+const {
+  data: userResponse,
+  pending: loadingUser,
+  error: userError,
+} = getUserDetails();
 
 // Computed property to get user data
 const userData = computed(() => userResponse.value?.data);
 
 // Search functionality
-const searchTerm = ref('');
+const searchTerm = ref("");
 const courses = ref<Course[]>([]);
 const isSearching = ref(false);
 
@@ -46,9 +50,9 @@ const debouncedSearch = useDebounceFn(async (term: string) => {
   } else {
     courses.value = [];
     toast.add({
-      title: 'Search Error',
-      description: 'Failed to search courses.',
-      color: 'error'
+      title: "Search Error",
+      description: "Failed to search courses.",
+      color: "error",
     });
   }
   isSearching.value = false;
@@ -60,12 +64,12 @@ watch(searchTerm, (newValue) => {
 
 // Transform courses for InputMenu
 const courseItems = computed(() => {
-  return courses.value.map(course => ({
+  return courses.value.map((course) => ({
     label: course.title,
     description: course.description,
     value: course.course_id,
-    icon: 'i-lucide-graduation-cap',
-    course: course
+    icon: "i-lucide-graduation-cap",
+    course: course,
   }));
 });
 
@@ -140,17 +144,17 @@ const userMenuItems = computed(() => {
           const response = await logout();
           if (response.status) {
             toast.add({
-              title: 'Logged Out',
-              description: 'You have been successfully logged out.',
-              color: 'info'
-            })
+              title: "Logged Out",
+              description: "You have been successfully logged out.",
+              color: "info",
+            });
             navigateTo("/auth/login");
           } else {
             toast.add({
-              title: 'Logout Failed',
-              description: response.message || 'An unexpected error occurred.',
-              color: 'error'
-            })
+              title: "Logout Failed",
+              description: response.message || "An unexpected error occurred.",
+              color: "error",
+            });
           }
         },
       },
@@ -172,15 +176,35 @@ const userMenuItems = computed(() => {
 
     <!-- Center navigation & Search -->
     <div class="hidden lg:flex items-center gap-3 flex-1 max-w-2xl mx-4">
-      <UNavigationMenu :items="Navigationitems" color="primary" variant="pill" highlight highlight-color="primary" />
+      <UNavigationMenu
+        :items="Navigationitems"
+        color="primary"
+        variant="pill"
+        highlight
+        highlight-color="primary"
+      />
 
       <!-- Desktop Search -->
-      <UInputMenu v-if="isAuthenticated" v-model:search-term="searchTerm" :items="courseItems" :loading="isSearching"
-        icon="i-lucide-search" placeholder="Search courses..." size="sm" class="flex-1 max-w-sm" ignore-filter
-        @update:model-value="onCourseSelect">
+      <UInputMenu
+        v-if="isAuthenticated"
+        v-model:search-term="searchTerm"
+        :items="courseItems"
+        :loading="isSearching"
+        icon="i-lucide-search"
+        placeholder="Search courses..."
+        size="sm"
+        class="flex-1 max-w-sm"
+        ignore-filter
+        @update:model-value="onCourseSelect"
+      >
         <template #empty>
           <div class="text-center text-sm text-muted py-2">
-            {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }} </div>
+            {{
+              searchTerm.length < 2
+                ? "Type to search courses..."
+                : "No courses found"
+            }}
+          </div>
         </template>
       </UInputMenu>
     </div>
@@ -190,8 +214,19 @@ const userMenuItems = computed(() => {
       <UColorModeButton />
 
       <template v-if="!isAuthenticated">
-        <UButton label="Log in" variant="ghost" color="neutral" to="/auth/login" class="hidden sm:flex" />
-        <UButton label="Sign up" color="primary" to="/auth/signup" class="hidden sm:flex" />
+        <UButton
+          label="Log in"
+          variant="ghost"
+          color="neutral"
+          to="/auth/login"
+          class="hidden sm:flex"
+        />
+        <UButton
+          label="Sign up"
+          color="primary"
+          to="/auth/signup"
+          class="hidden sm:flex"
+        />
       </template>
 
       <template v-else>
@@ -205,7 +240,12 @@ const userMenuItems = computed(() => {
         </UButton> -->
 
         <UTooltip :text="`Longest streak: ${userData?.longest_streak || 0}`">
-          <UButton color="neutral" variant="ghost" icon="i-lucide-flame" class="hidden sm:flex">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-flame"
+            class="hidden sm:flex"
+          >
             <template #trailing>
               <UBadge color="warning" variant="solid">
                 {{ userData?.current_streak || 0 }}
@@ -214,11 +254,14 @@ const userMenuItems = computed(() => {
           </UButton>
         </UTooltip>
 
-
         <!-- User avatar with REAL DATA -->
         <UDropdownMenu :items="userMenuItems">
-          <UAvatar :src="userData?.profile_image || undefined" :alt="userData?.name || 'User'" size="sm"
-            class="cursor-pointer ring-4 ring-elevated flex justify-center items-center" />
+          <UAvatar
+            :src="userData?.profile_image || undefined"
+            :alt="userData?.name || 'User'"
+            size="sm"
+            class="cursor-pointer ring-4 ring-elevated flex justify-center items-center"
+          />
         </UDropdownMenu>
       </template>
     </template>
@@ -227,17 +270,35 @@ const userMenuItems = computed(() => {
     <template #body>
       <!-- Mobile Search -->
       <div v-if="isAuthenticated" class="mb-4">
-        <UInputMenu v-model:search-term="searchTerm" :items="courseItems" :loading="isSearching" icon="i-lucide-search"
-          placeholder="Search courses..." size="md" ignore-filter class="w-full" @update:model-value="onCourseSelect">
+        <UInputMenu
+          v-model:search-term="searchTerm"
+          :items="courseItems"
+          :loading="isSearching"
+          icon="i-lucide-search"
+          placeholder="Search courses..."
+          size="md"
+          ignore-filter
+          class="w-full"
+          @update:model-value="onCourseSelect"
+        >
           <template #empty>
             <div class="text-center text-sm text-muted py-2">
-              {{ searchTerm.length < 2 ? 'Type to search courses...' : 'No courses found' }} </div>
+              {{
+                searchTerm.length < 2
+                  ? "Type to search courses..."
+                  : "No courses found"
+              }}
+            </div>
           </template>
         </UInputMenu>
       </div>
 
       <!-- Mobile navigation -->
-      <UNavigationMenu :items="Navigationitems" orientation="vertical" class="-mx-2.5" />
+      <UNavigationMenu
+        :items="Navigationitems"
+        orientation="vertical"
+        class="-mx-2.5"
+      />
 
       <!-- Mobile stats with REAL DATA -->
       <template v-if="!isAuthenticated">
@@ -260,13 +321,23 @@ const userMenuItems = computed(() => {
       <!-- Mobile user menu -->
       <template v-if="!isAuthenticated">
         <div class="mt-4 pt-4 border-t border-default space-y-2">
-          <UButton label="Log in" variant="ghost" color="neutral" to="/auth/login" block />
+          <UButton
+            label="Log in"
+            variant="ghost"
+            color="neutral"
+            to="/auth/login"
+            block
+          />
           <UButton label="Sign up" color="primary" to="/auth/signup" block />
         </div>
       </template>
       <template v-else>
         <div class="mt-4 pt-4 border-t border-default">
-          <UNavigationMenu :items="userMenuItems" orientation="vertical" class="-mx-2.5" />
+          <UNavigationMenu
+            :items="userMenuItems"
+            orientation="vertical"
+            class="-mx-2.5"
+          />
         </div>
       </template>
     </template>

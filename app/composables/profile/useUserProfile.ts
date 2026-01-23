@@ -10,11 +10,12 @@ export interface UserProfile extends User<Stats> {
 }
 
 export interface Achievement {
-  id: number
-  title: string
+  badge_id: number
+  name: string
   description: string
   icon: string
-  date: string
+  type:string
+  earned_at: string
   color: 'primary' | 'warning' | 'success' | 'error' | 'info'
 }
 

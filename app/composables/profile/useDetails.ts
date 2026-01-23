@@ -35,6 +35,8 @@ export const UseDetails = () => {
           Authorization: `Bearer ${accessToken.value}`,
         },
         key: 'user-details', // Cache key
+        immediate: !!accessToken.value, // Only fetch if token exists
+        watch: [accessToken], // Re-fetch when token changes
       }
     );
   };

@@ -13,7 +13,10 @@ export const useAuthUser = () => {
   const user = useState<User | null>('auth-user', () => null)
 
   const config = useRuntimeConfig()
-  const accessToken = useCookie('access-token')
+  const accessToken = useCookie('access-token', {
+    sameSite: 'none',
+    secure: true,
+  })
 
   const fetchUser = async () => {
     if (!accessToken.value) return
